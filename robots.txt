@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kyoobaeklee.github.io/installment-calc/sitemap.xml

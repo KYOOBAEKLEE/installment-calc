@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>할부 계산기 · 카드 할부수수료·자동차 할부 월 납입금</title>
+<meta name="description" content="카드 할부 이용금액·개월 수·수수료율을 넣으면 회차별 청구액과 총 할부수수료를, 자동차 할부는 선수금·금리·기간·유예금으로 월 납입금과 총 이자를 계산하는 무료 할부 계산기입니다. 카드사 공식 산식(잔액×수수료율×이용일수÷365)과 부분 무이자까지 반영.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/installment-calc/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="할부 계산기 — 카드 할부수수료·자동차 할부 월 납입금">
+<meta property="og:description" content="100만원 6개월 할부면 수수료가 얼마? 차 할부 월 납입금은? 회차별 표까지 바로 계산.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/installment-calc/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; font-size:1.1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; min-width:0; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  tr.big td { font-size:1.2rem; color:var(--c); }
+  .sub { color:#59636e; font-size:.9rem; }
+  .scroll { max-height:340px; overflow:auto; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>할부 계산기 (카드 할부수수료·자동차 할부)</h1>
+<p class="sub">카드로 나눠 내면 수수료가 얼마나 붙는지, 자동차를 할부로 사면 매달 얼마를 내는지 계산합니다. 회차별로 원금·수수료(이자)·청구액을 표로 보여 줍니다.</p>
+
+<section class="card" aria-label="카드 할부수수료 계산">
+  <h2 style="margin-top:0">1. 카드 할부수수료</h2>
+  <div class="row">
+    <div><label for="ca">이용금액 (원)</label><input id="ca" type="number" min="0" step="10000" value="1000000" inputmode="decimal"></div>
+    <div><label for="cn">할부 개월</label><input id="cn" type="number" min="2" max="36" step="1" value="6" inputmode="numeric"></div>
+  </div>
+  <div class="row">
+    <div><label for="cr">연 수수료율 (%)</label><input id="cr" type="number" min="0" max="30" step="0.1" value="15" inputmode="decimal"></div>
+    <div><label for="cf">수수료 면제 회차 (부분 무이자)</label><input id="cf" type="number" min="0" max="36" step="1" value="0" inputmode="numeric"></div>
+  </div>
+  <label for="cm">계산 방식</label>
+  <select id="cm"><option value="simple">간편 (연 수수료율 ÷ 12, 매달 같은 기간)</option><option value="days">이용일수 반영 (카드사 산식)</option></select>
+  <div class="row" id="dayrow" hidden>
+    <div><label for="cu">이용일</label><input id="cu" type="date"></div>
+    <div><label for="cp">첫 결제일</label><input id="cp" type="date"></div>
+  </div>
+  <table id="cout"></table>
+  <details style="margin-top:12px"><summary>회차별 청구액 보기</summary><div class="scroll"><table id="ctab"></table></div></details>
+</section>
+
+<section class="card" aria-label="자동차 할부 월 납입금 계산">
+  <h2 style="margin-top:0">2. 자동차 할부 월 납입금</h2>
+  <div class="row">
+    <div><label for="vp">차량 가격 (원)</label><input id="vp" type="number" min="0" step="1000000" value="40000000" inputmode="decimal"></div>
+    <div><label for="vd">선수금 (원)</label><input id="vd" type="number" min="0" step="1000000" value="10000000" inputmode="decimal"></div>
+  </div>
+  <div class="row">
+    <div><label for="vr">연 금리 (%)</label><input id="vr" type="number" min="0" max="30" step="0.1" value="5.9" inputmode="decimal"></div>
+    <div><label for="vn">기간 (개월)</label><input id="vn" type="number" min="1" max="120" step="1" value="60" inputmode="numeric"></div>
+  </div>
+  <label for="vb">유예금 (만기에 한 번에 낼 금액, 없으면 0)</label>
+  <input id="vb" type="number" min="0" step="1000000" value="0" inputmode="decimal">
+  <table id="vout"></table>
+  <details style="margin-top:12px"><summary>회차별 상환표 보기</summary><div class="scroll"><table id="vtab"></table></div></details>
+</section>
+
+<article>
+<h2>카드 할부수수료 계산 방법</h2>
+<p>카드사들이 안내하는 할부수수료 산식은 같습니다. <b>할부수수료 = 할부잔액 × 연 수수료율 × 이용일수 ÷ 365</b>이고, 할부잔액은 이용원금에서 이미 낸 원금을 뺀 금액입니다. 원금은 매달 같은 금액(이용금액 ÷ 개월 수)씩 갚고, 나누고 남는 1원 미만 끝수는 첫 회차에 더합니다. 그래서 수수료는 잔액이 큰 첫 달에 가장 많고 회차가 갈수록 줄어듭니다.</p>
+<p>예를 들어 100만원을 6개월, 연 15%로 나눠 내면 첫 달 수수료는 100만 × 15% ÷ 12 = 12,500원이고 이후 10,416원, 8,333원… 순으로 줄어 합계 <b>43,747원</b>입니다. 청구액은 첫 달 179,170원에서 마지막 달 168,749원으로 내려갑니다. 일시불보다 4만 3천원 정도 더 내는 셈이고, 이용금액 대비로는 약 4.4%입니다. 연 15%라고 원금의 15%를 내는 게 아니라, 갚아 나가며 줄어드는 잔액에 기간만큼만 붙기 때문입니다.</p>
+<p>간편식(÷12)은 매달 한 달씩으로 보지만, 실제 명세서는 1회차를 <b>이용일부터 첫 결제일까지의 날수</b>로 계산하는 경우가 많아 첫 달 수수료가 다를 수 있습니다. 예를 들어 12월 7일에 100만원을 3개월(연 13.5%) 할부로 쓰고 첫 결제일이 1월 14일이면 1회차는 38일, 이후 31일·28일이라 수수료 합계가 간편식 22,498원보다 많은 25,149원이 됩니다. 계산 방식에서 '이용일수 반영'을 고르면 이 방식으로 계산합니다.</p>
+
+<h3>100만원 할부수수료 예시 (간편식)</h3>
+<table>
+<tr><th>개월 · 연 수수료율</th><th>총 할부수수료</th></tr>
+<tr><td>3개월 · 12%</td><td>19,999원</td></tr>
+<tr><td>6개월 · 15%</td><td>43,747원</td></tr>
+<tr><td>10개월 · 19%</td><td>87,080원</td></tr>
+<tr><td>12개월 · 19%</td><td>102,910원</td></tr>
+<tr><td>24개월 · 19%</td><td>197,901원</td></tr>
+</table>
+<p class="sub">빠르게 어림하려면 이용금액 × 연 수수료율 ÷ 12 × (개월 수 + 1) ÷ 2로 계산하면 위 값과 몇 원 차이로 맞습니다.</p>
+
+<h2>수수료율은 어디서 확인하나요</h2>
+<p>할부수수료율은 카드사, 할부 개월 수, 회원의 이용실적과 신용도에 따라 다릅니다. 한 예로 현대백화점카드는 4~5개월 연 12%, 6~9개월 연 15%, 10~12개월 연 19%를 안내합니다. 내 카드에 적용되는 율은 이용대금명세서나 카드사 앱의 '할부 수수료율'에서 보고, 카드사끼리는 여신금융협회 공시실에서 비교할 수 있습니다.</p>
+
+<h2>부분 무이자와 무이자 할부</h2>
+<p>'10개월 부분 무이자(1~3회차 면제)'처럼 앞의 몇 회차만 수수료를 빼 주는 행사가 있습니다. 잔액이 큰 앞 회차가 면제되므로 생각보다 많이 줄어듭니다. 120만원을 12개월, 연 19%로 나눠 내면 수수료가 123,496원인데, 1~3회차를 면제받으면 71,247원으로 줄어듭니다. 계산기의 '수수료 면제 회차'에 3을 넣으면 됩니다. 전 회차 무이자는 수수료율을 0으로 넣으세요.</p>
+
+<h2>자동차 할부 월 납입금 계산</h2>
+<p>캐피탈·카드사 자동차 할부는 보통 대출처럼 <b>원리금균등</b>으로 갚습니다(매달 내는 돈이 같고, 그 안에서 이자 비중이 점점 줄어듦). 할부원금 P = 차량 가격 − 선수금, 월 이율 i = 연 금리 ÷ 12일 때 월 납입금은 P × i × (1+i)<sup>n</sup> ÷ ((1+i)<sup>n</sup> − 1)입니다. 4,000만원 차를 선수금 1,000만원, 연 5.9%로 할부하면 다음과 같습니다.</p>
+<table>
+<tr><th>기간</th><th>월 납입금</th><th>총 이자</th></tr>
+<tr><td>36개월</td><td>911,299원</td><td>2,806,766원</td></tr>
+<tr><td>48개월</td><td>703,176원</td><td>3,752,437원</td></tr>
+<tr><td>60개월</td><td>578,590원</td><td>4,715,375원</td></tr>
+</table>
+<p>기간을 늘리면 월 부담은 줄지만 총 이자는 늘어납니다. <b>유예 할부</b>(잔가 유예)는 원금 일부를 만기에 한 번에 내는 대신 매달 내는 돈을 줄이는 방식입니다. 같은 3,000만원을 36개월, 1,200만원 유예로 하면 월 605,780원으로 줄지만, 유예한 돈에도 계속 이자가 붙어 총 이자가 3,808,050원으로 늘고 마지막 달에 12,605,750원을 내야 합니다.</p>
+<p>차를 살 때는 할부 외에 취득세(보통 차량 가격의 7%)와 해마다 자동차세도 듭니다. <a href="/acquisition-tax/">취득세 계산기</a>·<a href="/car-tax/">자동차세 계산기</a>로 함께 확인하세요. 신용대출 등으로 일시불 구매를 비교하려면 <a href="/loan-calc/">대출 이자 계산기</a>를 쓰면 됩니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>할부를 중간에 다 갚으면(선결제) 수수료는요?</h3>
+<p>카드 할부는 남은 원금을 미리 갚으면 그 뒤 기간의 수수료는 내지 않습니다. 갚는 날까지의 수수료만 냅니다. 자동차 할부는 상품에 따라 중도상환수수료가 있을 수 있으니 약정서를 확인하세요.</p>
+<h3>할부로 산 물건이 문제 있으면 할부금을 안 낼 수 있나요?</h3>
+<p>할부거래법상 할부가격 20만원 이상(신용카드 기준), 2개월 이상으로 나눠 낸 거래는 물건이 오지 않거나 계약이 취소됐는데 판매자가 해결하지 않으면 카드사에 남은 할부금 지급을 거절할 수 있습니다(항변권). 계약서를 받은 날 등으로부터 7일 안에는 계약을 철회할 수도 있습니다. 일시불은 해당하지 않습니다.</p>
+<h3>리볼빙과 할부는 어떻게 다른가요?</h3>
+<p>할부는 정해진 개월 동안 원금을 나눠 갚고 끝납니다. 리볼빙(일부결제금액이월약정)은 이번 달 결제액 일부를 다음 달로 넘기는 것이라 갚는 기간이 정해져 있지 않고, 넘긴 돈에 높은 수수료가 계속 붙습니다. 리볼빙은 할부 계산식으로 맞지 않습니다.</p>
+<h3>계산 결과가 명세서와 몇 원 다릅니다</h3>
+<p>카드사마다 1회차 일수를 세는 기준(이용일 포함 여부, 결제일별 이용기간)과 원 미만 처리 방식이 조금씩 다릅니다. 이 계산기는 수수료 원 미만을 버립니다. 정확한 금액은 명세서를 따르세요.</p>
+
+<div class="src"><b>기준·출처 (확인일 2026-12-07)</b><br>
+· 할부수수료 = 할부잔액 × 수수료율 × 이용일수 ÷ 365: <a href="https://www.shinhancard.com/pconts/html/helpdesk/consumerPotal/CONFM90067/CONFM90067R04.html">신한카드 금융소비자 보호 안내</a>, <a href="https://ehyundai.com/newPortal/card/UI/UI000015_V.do">현대백화점카드 할부 수수료 안내</a>, <a href="https://www.easylaw.go.kr/CSA/template/hwp/csm/2984/2-1-3-2/parsed/content.view.html">찾기쉬운 생활법령정보(신용카드 할부계약)</a><br>
+· 원금 균등 분할, 1원 미만 첫 회차 포함: <a href="https://www.standardchartered.co.kr/np/kr/cm/fc/CalculatorCard3.jsp">SC제일은행 카드 할부 계산기</a><br>
+· 카드사별 할부수수료율 비교: <a href="https://gongsi.crefia.or.kr/">여신금융협회 공시실</a><br>
+· 철회권·항변권(20만원 이상, 7일): <a href="https://www.law.go.kr/법령/할부거래에관한법률">할부거래에 관한 법률</a>, 찾기쉬운 생활법령정보<br>
+· 자동차 할부 원리금균등 공식은 수학 공식이라 바뀌지 않습니다. 실제 금리·조건은 금융회사 약정을 따릅니다.</div>
+</article>
+
+<!-- tool-nav -->
+<nav aria-label="무료 계산기 전체" style="margin:28px 0 0;padding:14px 16px;border-top:1px solid #d0d7de;font-size:.92rem;line-height:1.9"><b>무료 계산기 전체</b><br><a href="/alba-calc/">주휴수당·알바 월급 계산기</a> · <a href="/salary-calc/">연봉 실수령액 계산기</a> · <a href="/severance-calc/">퇴직금 계산기</a> · <a href="/leave-calc/">연차 계산기</a> · <a href="/savings-calc/">예금·적금 이자 계산기</a> · <a href="/pyeong-calc/">평수 계산기</a> · <a href="/percent-calc/">퍼센트 계산기</a> · <a href="/char-count/">글자수 세기</a> · <a href="/age-calc/">만 나이 계산기</a> · <a href="/brokerage-fee/">중개수수료(복비) 계산기</a> · <a href="/acquisition-tax/">취득세 계산기</a> · <a href="/gift-tax/">증여세 계산기</a> · <a href="/elec-calc/">전기요금 계산기</a> · <a href="/date-calc/">날짜·D-day·영업일 계산기</a> · <a href="/lunar-calc/">음력 양력 변환기</a> · <a href="/loan-calc/">대출 이자 계산기</a> · <a href="/stock-avg/">물타기·평단가 계산기</a> · <a href="/vat-calc/">부가세 계산기</a> · <a href="/discharge-calc/">전역일 계산기</a> · <a href="/bmi-calc/">BMI·비만도 계산기</a> · <a href="/bmr-calc/">기초대사량 계산기</a> · <a href="/ovulation-calc/">배란일·임신 주수 계산기</a> · <a href="/car-tax/">자동차세 계산기</a> · <a href="/yearend-calc/">연말정산 계산기</a> · <a href="/insurance-calc/">4대보험 계산기</a> · <a href="/gpa-calc/">학점 계산기</a> · <a href="/ladder-game/">사다리타기</a> · <a href="/spin-wheel/">돌림판 돌리기</a> · <a href="/draw-lots/">제비뽑기·당첨자 추첨</a> · <a href="/unit-convert/">단위 변환기</a> · <a href="/timer/">타이머·스톱워치</a> · <a href="/qr-code/">QR코드 만들기</a> · <a href="/compound-calc/">복리 계산기</a> · <a href="/">계산기 모음 홈</a></nav>
+<!-- /tool-nav -->
+<footer>
+  이 계산기는 참고용입니다. 실제 수수료와 이자는 카드사·금융회사 명세서와 약정을 기준으로 하세요. 입력한 값은 브라우저 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+</footer>
+</main>
+<img src="https://hits.sh/kyoobaeklee.github.io/installment-calc.svg" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script src="installment.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var n = function (v) { return Math.round(v).toLocaleString('ko-KR'); };
+function row(r) { return '<tr' + (r[2] ? ' class="big"' : '') + '><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }
+function iso(d) { return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+function pd(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
+(function () { var t = new Date(); t = new Date(t.getFullYear(), t.getMonth(), t.getDate()); $('cu').value = iso(t); $('cp').value = iso(new Date(t.getFullYear(), t.getMonth() + 1, 14)); })();
+function card() {
+  var A = Math.floor(+$('ca').value), N = Math.floor(+$('cn').value), R = +$('cr').value, F = Math.floor(+$('cf').value) || 0, days = null;
+  $('dayrow').hidden = $('cm').value !== 'days';
+  if (!(A > 0) || !(N >= 2 && N <= 36) || !(R >= 0 && R <= 30) || F < 0) { $('cout').innerHTML = row(['이용금액, 2~36개월, 0~30% 수수료율을 넣어 주세요', '']); $('ctab').innerHTML = ''; return; }
+  if ($('cm').value === 'days') {
+    if (!$('cu').value || !$('cp').value) { $('cout').innerHTML = row(['이용일과 첫 결제일을 넣어 주세요', '']); $('ctab').innerHTML = ''; return; }
+    var u = pd($('cu').value), p = pd($('cp').value);
+    if (p <= u) { $('cout').innerHTML = row(['첫 결제일은 이용일보다 뒤여야 합니다', '']); $('ctab').innerHTML = ''; return; }
+    days = cardDays(u, p, N);
+  }
+  var rows = cardSchedule(A, N, R, days, F), fee = sum(rows, 'fee');
+  $('cout').innerHTML = [['총 할부수수료', n(fee) + '원', 1], ['총 낼 돈', n(A + fee) + '원'], ['1회차 청구액', n(rows[0].payment) + '원'], ['마지막 회차 청구액', n(rows[N - 1].payment) + '원'], ['이용금액 대비 수수료', (fee / A * 100).toFixed(2) + '%']].map(row).join('');
+  $('ctab').innerHTML = '<tr><th>회차</th>' + (days ? '<th>일수</th>' : '') + '<th>원금</th><th>수수료</th><th>청구액</th></tr>' + rows.map(function (r) { return '<tr><td>' + r.n + '</td>' + (days ? '<td>' + r.days + '</td>' : '') + '<td>' + n(r.principal) + '</td><td>' + n(r.fee) + '</td><td>' + n(r.payment) + '</td></tr>'; }).join('');
+}
+function car() {
+  var P = (+$('vp').value || 0) - (+$('vd').value || 0), R = +$('vr').value, N = Math.floor(+$('vn').value), B = +$('vb').value || 0;
+  if (!(P > 0) || !(N >= 1 && N <= 120) || !(R >= 0 && R <= 30) || B < 0 || B >= P) { $('vout').innerHTML = row(['차량 가격이 선수금보다 크고, 1~120개월, 유예금은 할부원금보다 작게 넣어 주세요', '']); $('vtab').innerHTML = ''; return; }
+  var rows = carSchedule(P, R, N, B), it = sum(rows, 'interest');
+  var out = [['월 납입금', n(rows[0].payment) + '원', 1], ['할부원금', n(P) + '원'], ['총 이자', n(it) + '원'], ['총 낼 돈 (선수금 제외)', n(P + it) + '원']];
+  if (B > 0) out.splice(1, 0, ['마지막 달 (유예금 포함)', n(rows[N - 1].payment) + '원']);
+  $('vout').innerHTML = out.map(row).join('');
+  $('vtab').innerHTML = '<tr><th>회차</th><th>원금</th><th>이자</th><th>납입금</th><th>잔액</th></tr>' + rows.map(function (r) { return '<tr><td>' + r.n + '</td><td>' + n(r.principal) + '</td><td>' + n(r.interest) + '</td><td>' + n(r.payment) + '</td><td>' + n(r.balance) + '</td></tr>'; }).join('');
+}
+function render() { card(); car(); }
+document.querySelector('main').addEventListener('input', render);
+document.querySelector('main').addEventListener('change', render);
+render();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>
